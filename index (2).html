@@ -1,0 +1,778 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=1.0, user-scalable=no" />
+  <title>PrépaCards PC — Atelier d'étude</title>
+
+  <!-- Réglages PWA / iPhone & iPad -->
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="PrépaCards PC" />
+  <meta name="theme-color" content="#f5efe2" />
+
+  <!-- Polices douces style Ghibli / Lofi -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Nunito:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            serif: ['Fraunces', 'Georgia', 'serif'],
+            sans: ['Nunito', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            parchment: '#f6f1e5',
+            cream: '#fbf8f1',
+            sand: '#e8dec8',
+            ink: '#2e3830',
+            muted: '#667063',
+            sage: '#6e8f6b',
+            'sage-soft': '#e5eee2',
+            terracotta: '#c47551',
+            'terracotta-soft': '#f7e6dc',
+            skysoft: '#5c8299',
+            'sky-soft': '#e3edf2',
+            honey: '#d49d46',
+            'honey-soft': '#f9efd9',
+            plum: '#86698c',
+            'plum-soft': '#efe7f1',
+          }
+        }
+      }
+    }
+  </script>
+
+  <!-- KaTeX pour les formules de Maths / Physique -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+
+  <style>
+    :root {
+      --safe-top: env(safe-area-inset-top);
+      --safe-bottom: env(safe-area-inset-bottom);
+    }
+    body {
+      background-color: #f6f1e5;
+      background-image:
+        radial-gradient(rgba(110, 143, 107, 0.08) 1px, transparent 1px),
+        radial-gradient(rgba(196, 117, 81, 0.05) 1px, transparent 1px);
+      background-size: 26px 26px;
+      background-position: 0 0, 13px 13px;
+      color: #2e3830;
+      padding-top: var(--safe-top);
+      padding-bottom: calc(82px + var(--safe-bottom));
+      -webkit-tap-highlight-color: transparent;
+    }
+    .bottom-nav { padding-bottom: var(--safe-bottom); }
+    .cozy-card {
+      background: #fbf8f1;
+      border: 1.5px solid #e4d9c3;
+      box-shadow: 0 6px 18px -6px rgba(68, 56, 39, 0.09), 0 2px 4px -2px rgba(68, 56, 39, 0.05);
+    }
+    .cozy-card-hover {
+      transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+    }
+    .cozy-card-hover:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 12px 24px -8px rgba(68, 56, 39, 0.14);
+      border-color: #c9b99b;
+    }
+    .perspective { perspective: 1200px; }
+    .card-inner {
+      transition: transform 0.55s cubic-bezier(0.34, 1.3, 0.64, 1);
+      transform-style: preserve-3d;
+    }
+    .card-inner.flipped { transform: rotateY(180deg); }
+    .card-face {
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+    }
+    .card-back { transform: rotateY(180deg); }
+  </style>
+</head>
+<body class="min-h-screen font-sans antialiased">
+
+  <!-- En-tête chaleureux -->
+  <header class="sticky top-0 z-30 bg-[#f6f1e5]/90 backdrop-blur-md border-b border-[#e4d9c3] px-4 py-3">
+    <div class="max-w-4xl mx-auto flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <!-- Petite icône SVG cosy (tasse de thé + livre) -->
+        <div class="w-10 h-10 rounded-2xl bg-sage-soft border border-sage/30 flex items-center justify-center shadow-sm shrink-0">
+          <svg class="w-6 h-6 text-sage" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M17 8h1a4 4 0 1 1 0 8h-1"/>
+            <path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z"/>
+            <path d="M6 2v3M10 2v3M14 2v3"/>
+          </svg>
+        </div>
+        <div>
+          <h1 class="font-serif text-lg font-bold tracking-tight text-ink leading-tight">PrépaCards PC</h1>
+          <p class="text-[11px] font-semibold text-muted">Atelier d'étude • Répétition espacée</p>
+        </div>
+      </div>
+
+      <!-- Navigation Desktop -->
+      <nav class="hidden md:flex items-center gap-1.5 bg-cream border border-sand rounded-full p-1">
+        <button onclick="showView('dashboard')" class="dnav-btn px-3.5 py-1.5 rounded-full text-xs font-bold transition" data-view="dashboard">Paquets</button>
+        <button onclick="showView('review')" class="dnav-btn px-3.5 py-1.5 rounded-full text-xs font-bold transition" data-view="review">Réviser</button>
+        <button onclick="showView('create')" class="dnav-btn px-3.5 py-1.5 rounded-full text-xs font-bold transition" data-view="create">Créer</button>
+        <button onclick="showView('ai')" class="dnav-btn px-3.5 py-1.5 rounded-full text-xs font-bold transition" data-view="ai">IA & Import</button>
+        <button onclick="showView('sync')" class="dnav-btn px-3.5 py-1.5 rounded-full text-xs font-bold transition" data-view="sync">Sync</button>
+      </nav>
+
+      <span id="due-badge" class="text-xs font-bold px-3 py-1.5 rounded-full bg-terracotta-soft text-terracotta border border-terracotta/25 shrink-0">
+        0 à revoir
+      </span>
+    </div>
+  </header>
+
+  <main class="max-w-4xl mx-auto px-4 py-6 space-y-6">
+
+    <!-- VUE : TABLEAU DE BORD / PAQUETS -->
+    <section id="view-dashboard" class="space-y-6">
+
+      <!-- Bannière d'ambiance Lofi / Ghibli -->
+      <div class="cozy-card rounded-3xl p-5 sm:p-6 relative overflow-hidden bg-gradient-to-br from-[#fbf8f1] via-[#f4ede0] to-[#e9efe3]">
+        <div class="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div class="space-y-1.5">
+            <p class="text-xs font-bold uppercase tracking-widest text-sage">Session du jour • Filière PC</p>
+            <h2 class="font-serif text-2xl font-bold text-ink">Installe-toi bien, on révise en douceur.</h2>
+            <p class="text-sm text-muted max-w-md">Tes paquets de Physique, Chimie, Maths et Info sont prêts avec formules LaTeX et schémas.</p>
+          </div>
+          <button onclick="openSubjectReview('ALL')" class="px-5 py-3 rounded-2xl bg-sage hover:bg-[#5e7f5b] text-white font-bold text-sm shadow-sm active:scale-95 transition shrink-0">
+            Lancer la session
+          </button>
+        </div>
+        <!-- Décor minimaliste feuille / soleil -->
+        <svg class="hidden sm:block absolute -right-6 -bottom-6 w-40 h-40 text-sage/15 pointer-events-none" viewBox="0 0 100 100" fill="currentColor">
+          <circle cx="70" cy="30" r="18"/>
+          <path d="M20,90 C25,50 55,35 90,25 C85,65 60,85 20,90 Z"/>
+        </svg>
+      </div>
+
+      <!-- Statistiques compactes -->
+      <div class="grid grid-cols-3 gap-3">
+        <div class="cozy-card rounded-2xl p-4 text-center">
+          <div class="text-[11px] font-bold uppercase tracking-wide text-muted">Cartes</div>
+          <div class="font-serif text-2xl font-bold mt-0.5 text-ink" id="stat-total">0</div>
+        </div>
+        <div class="cozy-card rounded-2xl p-4 text-center">
+          <div class="text-[11px] font-bold uppercase tracking-wide text-muted">À revoir</div>
+          <div class="font-serif text-2xl font-bold mt-0.5 text-terracotta" id="stat-due">0</div>
+        </div>
+        <div class="cozy-card rounded-2xl p-4 text-center">
+          <div class="text-[11px] font-bold uppercase tracking-wide text-muted">Maîtrisées</div>
+          <div class="font-serif text-2xl font-bold mt-0.5 text-sage" id="stat-mastered">0</div>
+        </div>
+      </div>
+
+      <!-- Grille des paquets par matière (façon v1) -->
+      <div class="space-y-3">
+        <div class="flex items-center justify-between">
+          <h3 class="font-serif text-lg font-bold text-ink">Mes paquets par matière</h3>
+          <span class="text-xs font-semibold text-muted">7 matières PC</span>
+        </div>
+        <div id="subjects-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5"></div>
+      </div>
+    </section>
+
+    <!-- VUE : RÉVISION -->
+    <section id="view-review" class="hidden space-y-5 max-w-2xl mx-auto">
+      <div class="flex items-center justify-between gap-2">
+        <select id="review-subject-filter" class="bg-cream border border-sand rounded-2xl px-3.5 py-2 text-sm font-semibold text-ink focus:outline-none focus:border-sage">
+          <option value="ALL">Toutes les matières</option>
+        </select>
+        <span id="review-counter" class="text-xs font-bold text-muted bg-cream border border-sand px-3 py-1.5 rounded-full"></span>
+      </div>
+
+      <div id="review-empty" class="hidden cozy-card rounded-3xl p-10 text-center space-y-2">
+        <div class="text-4xl">🍵</div>
+        <p class="font-serif text-xl font-bold text-sage">Toutes les cartes sont à jour !</p>
+        <p class="text-sm text-muted">Tu peux prendre une pause ou ajouter un nouveau chapitre.</p>
+      </div>
+
+      <div id="review-stage" class="space-y-4">
+        <div class="perspective cursor-pointer" onclick="flipCard()">
+          <div id="flashcard-inner" class="card-inner relative w-full min-h-[300px]">
+            <!-- Recto -->
+            <div class="card-face cozy-card absolute inset-0 rounded-3xl p-6 flex flex-col justify-between bg-[#fbf8f1]">
+              <div class="flex justify-between items-center text-[11px] font-bold uppercase tracking-wider text-sage">
+                <span id="card-front-subject"></span>
+                <span>Recto • Touche ou Espace</span>
+              </div>
+              <div id="card-front-content" class="text-center text-lg leading-relaxed my-4 overflow-x-auto text-ink font-medium"></div>
+              <div id="card-front-img-wrap" class="flex justify-center"></div>
+            </div>
+            <!-- Verso -->
+            <div class="card-face card-back cozy-card absolute inset-0 rounded-3xl p-6 flex flex-col justify-between bg-[#f4f7f2] border-sage/50">
+              <div class="flex justify-between items-center text-[11px] font-bold uppercase tracking-wider text-terracotta">
+                <span id="card-back-subject"></span>
+                <span>Verso</span>
+              </div>
+              <div id="card-back-content" class="text-center text-lg leading-relaxed my-4 overflow-x-auto text-ink font-medium"></div>
+              <div class="text-[11px] text-center text-muted font-semibold">Évalue ta maîtrise (touches 1 à 4)</div>
+            </div>
+          </div>
+        </div>
+
+        <div id="review-actions" class="grid grid-cols-4 gap-2.5">
+          <button onclick="rateCard(1)" class="py-3 rounded-2xl bg-[#f7e3de] border border-[#dfaba0] text-[#9e4c3a] text-xs font-bold active:scale-95 transition">À revoir<br><span class="opacity-75 font-semibold">1j</span></button>
+          <button onclick="rateCard(2)" class="py-3 rounded-2xl bg-honey-soft border border-[#e3c891] text-[#8d631e] text-xs font-bold active:scale-95 transition">Difficile</button>
+          <button onclick="rateCard(3)" class="py-3 rounded-2xl bg-sky-soft border border-[#a9c5d6] text-[#3a5d73] text-xs font-bold active:scale-95 transition">Bien</button>
+          <button onclick="rateCard(4)" class="py-3 rounded-2xl bg-sage-soft border border-[#a9c4a6] text-[#3f5f3c] text-xs font-bold active:scale-95 transition">Facile</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- VUE : CRÉER UNE CARTE -->
+    <section id="view-create" class="hidden space-y-5 max-w-2xl mx-auto">
+      <div class="cozy-card rounded-3xl p-5 space-y-4">
+        <h2 class="font-serif text-lg font-bold text-ink">Nouvelle flashcard</h2>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="text-xs font-bold text-muted">Matière</label>
+            <select id="new-subject" class="mt-1 w-full bg-white border border-sand rounded-xl px-3 py-2 text-sm text-ink"></select>
+          </div>
+          <div>
+            <label class="text-xs font-bold text-muted">Chapitre</label>
+            <input id="new-chapter" type="text" placeholder="Ex: Thermochimie, SQL..." class="mt-1 w-full bg-white border border-sand rounded-xl px-3 py-2 text-sm text-ink" />
+          </div>
+        </div>
+
+        <!-- Barre de raccourcis LaTeX -->
+        <div class="space-y-1">
+          <span class="text-[11px] font-bold text-muted">Raccourcis LaTeX (insère dans le champ actif)</span>
+          <div class="flex flex-wrap gap-1.5">
+            <button type="button" onclick="insertLatex('$...$')" class="px-2.5 py-1 rounded-lg bg-sage-soft text-sage text-xs font-bold border border-sage/20">$inline$</button>
+            <button type="button" onclick="insertLatex('$$...$$')" class="px-2.5 py-1 rounded-lg bg-sage-soft text-sage text-xs font-bold border border-sage/20">$$bloc$$</button>
+            <button type="button" onclick="insertLatex('\\frac{a}{b}')" class="px-2.5 py-1 rounded-lg bg-cream text-ink text-xs font-semibold border border-sand">a/b</button>
+            <button type="button" onclick="insertLatex('\\int_{a}^{b}')" class="px-2.5 py-1 rounded-lg bg-cream text-ink text-xs font-semibold border border-sand">∫</button>
+            <button type="button" onclick="insertLatex('\\vec{E}')" class="px-2.5 py-1 rounded-lg bg-cream text-ink text-xs font-semibold border border-sand">vec</button>
+            <button type="button" onclick="insertLatex('\\frac{\\partial f}{\\partial t}')" class="px-2.5 py-1 rounded-lg bg-cream text-ink text-xs font-semibold border border-sand">∂f/∂t</button>
+            <button type="button" onclick="insertLatex('\\nabla \\times')" class="px-2.5 py-1 rounded-lg bg-cream text-ink text-xs font-semibold border border-sand">rot</button>
+          </div>
+        </div>
+
+        <div>
+          <label class="text-xs font-bold text-muted">Recto (question / énoncé)</label>
+          <textarea id="new-front" onfocus="lastFocusField=this" rows="3" placeholder="Ex: Énoncer la relation de Maxwell-Faraday" class="mt-1 w-full bg-white border border-sand rounded-xl px-3 py-2 text-sm text-ink"></textarea>
+        </div>
+
+        <div>
+          <label class="text-xs font-bold text-muted">Verso (réponse / formule LaTeX)</label>
+          <textarea id="new-back" onfocus="lastFocusField=this" rows="3" placeholder="Ex: $$\nabla \times \vec{E} = -\frac{\partial \vec{B}}{\partial t}$$" class="mt-1 w-full bg-white border border-sand rounded-xl px-3 py-2 text-sm text-ink"></textarea>
+        </div>
+
+        <div>
+          <label class="text-xs font-bold text-muted">Image (fichier ou collage Ctrl+V)</label>
+          <input id="new-image" type="file" accept="image/*" class="mt-1 w-full text-xs text-muted file:mr-3 file:py-2 file:px-3 file:rounded-xl file:border-0 file:bg-sage file:text-white file:font-bold" />
+        </div>
+
+        <div id="new-preview" class="p-3.5 bg-[#f2ecdf] border border-sand rounded-2xl text-sm space-y-2">
+          <div class="text-[11px] font-bold uppercase tracking-wide text-muted">Aperçu LaTeX en direct</div>
+          <div id="preview-front" class="text-ink"></div>
+          <hr class="border-sand" />
+          <div id="preview-back" class="text-ink"></div>
+        </div>
+
+        <button onclick="saveNewCard()" class="w-full py-3 rounded-2xl bg-sage hover:bg-[#5e7f5b] text-white text-sm font-bold shadow-sm transition">
+          Enregistrer dans le paquet
+        </button>
+      </div>
+
+      <div class="space-y-2.5">
+        <h3 class="font-serif text-base font-bold text-ink">Dernières cartes ajoutées</h3>
+        <div id="cards-list" class="space-y-2"></div>
+      </div>
+    </section>
+
+    <!-- VUE : IA & IMPORT -->
+    <section id="view-ai" class="hidden space-y-5 max-w-2xl mx-auto">
+      <div class="cozy-card rounded-3xl p-5 space-y-3 border-sage/40 bg-[#f4f8f2]">
+        <div class="flex items-center gap-2">
+          <span class="px-2.5 py-0.5 rounded-full bg-sage text-white text-[10px] font-bold uppercase">Recommandé</span>
+          <h2 class="font-serif text-base font-bold text-ink">Import rapide sans clé API</h2>
+        </div>
+        <p class="text-xs text-muted leading-relaxed">
+          Dépose ton PDF/photo dans Gemini (ou ChatGPT), demande un tableau JSON <code class="bg-white/80 px-1 rounded">[{"front":"...","back":"..."}]</code> puis colle-le ici.
+        </p>
+
+        <div>
+          <label class="text-xs font-bold text-muted">Matière cible</label>
+          <select id="paste-subject" class="mt-1 w-full bg-white border border-sand rounded-xl px-3 py-2 text-sm text-ink"></select>
+        </div>
+
+        <div>
+          <label class="text-xs font-bold text-muted">Coller le JSON généré</label>
+          <textarea id="paste-json" rows="4" placeholder='[{"front": "Question 1", "back": "Réponse avec $formule$"}]' class="mt-1 w-full bg-white border border-sand rounded-xl px-3 py-2 text-xs font-mono text-ink"></textarea>
+        </div>
+
+        <button onclick="importPastedJSON()" class="w-full py-2.5 rounded-2xl bg-sage hover:bg-[#5e7f5b] text-white text-sm font-bold transition">
+          Ajouter ces flashcards
+        </button>
+        <div id="paste-status" class="text-xs font-semibold text-sage"></div>
+      </div>
+
+      <div class="cozy-card rounded-3xl p-5 space-y-3">
+        <h2 class="font-serif text-base font-bold text-ink">Générateur direct API (clé AQ... / Gemini)</h2>
+        <p class="text-xs text-muted">Compatible avec les clés <code class="bg-[#efe7d8] px-1 rounded">AQ.</code> (ou autre format), stockée uniquement sur ton appareil.</p>
+
+        <div>
+          <label class="text-xs font-bold text-muted">Clé API Gemini</label>
+          <input id="gemini-key" type="password" placeholder="AQ...." class="mt-1 w-full bg-white border border-sand rounded-xl px-3 py-2 text-sm text-ink" />
+        </div>
+
+        <div>
+          <label class="text-xs font-bold text-muted">Matière cible</label>
+          <select id="ai-subject" class="mt-1 w-full bg-white border border-sand rounded-xl px-3 py-2 text-sm text-ink"></select>
+        </div>
+
+        <div>
+          <label class="text-xs font-bold text-muted">Photo ou PDF du cours</label>
+          <input id="ai-file" type="file" accept="image/*,application/pdf" class="mt-1 w-full text-xs text-muted file:mr-3 file:py-2 file:px-3 file:rounded-xl file:border-0 file:bg-terracotta file:text-white file:font-bold" />
+        </div>
+
+        <button onclick="generateWithAI()" class="w-full py-3 rounded-2xl bg-terracotta hover:bg-[#b06442] text-white text-sm font-bold transition">
+          Extraire l'essentiel & créer les flashcards
+        </button>
+        <div id="ai-status" class="text-xs font-semibold text-muted"></div>
+      </div>
+    </section>
+
+    <!-- VUE : SYNC -->
+    <section id="view-sync" class="hidden space-y-4 max-w-2xl mx-auto">
+      <div class="cozy-card rounded-3xl p-5 space-y-3">
+        <h2 class="font-serif text-lg font-bold text-ink">Sauvegarde & Transfert</h2>
+        <p class="text-xs text-muted leading-relaxed">
+          Tes paquets sont enregistrés automatiquement sur cet appareil. Exporte le fichier JSON pour le transférer vers ton iPhone, iPad ou ordinateur (AirDrop, iCloud Drive).
+        </p>
+        <div class="grid grid-cols-2 gap-3">
+          <button onclick="exportData()" class="py-3 rounded-2xl bg-cream border border-sand text-ink text-sm font-bold hover:bg-sand/40 transition">Exporter JSON</button>
+          <label class="py-3 rounded-2xl bg-sage hover:bg-[#5e7f5b] text-white text-sm font-bold text-center cursor-pointer transition">
+            Importer JSON
+            <input type="file" accept="application/json" onchange="importData(event)" class="hidden" />
+          </label>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Barre de navigation mobile en bas -->
+  <nav class="bottom-nav md:hidden fixed bottom-0 left-0 right-0 z-30 bg-[#fbf8f1]/95 backdrop-blur-md border-t border-sand grid grid-cols-5 text-[10px] font-bold">
+    <button onclick="showView('dashboard')" class="nav-btn py-2.5 flex flex-col items-center gap-0.5 text-sage" data-view="dashboard">
+      <span class="text-base">🌿</span><span>Paquets</span>
+    </button>
+    <button onclick="showView('review')" class="nav-btn py-2.5 flex flex-col items-center gap-0.5 text-muted" data-view="review">
+      <span class="text-base">🍵</span><span>Réviser</span>
+    </button>
+    <button onclick="showView('create')" class="nav-btn py-2.5 flex flex-col items-center gap-0.5 text-muted" data-view="create">
+      <span class="text-base">✏️</span><span>Créer</span>
+    </button>
+    <button onclick="showView('ai')" class="nav-btn py-2.5 flex flex-col items-center gap-0.5 text-muted" data-view="ai">
+      <span class="text-base">✨</span><span>IA</span>
+    </button>
+    <button onclick="showView('sync')" class="nav-btn py-2.5 flex flex-col items-center gap-0.5 text-muted" data-view="sync">
+      <span class="text-base">☁️</span><span>Sync</span>
+    </button>
+  </nav>
+
+  <script>
+    const SUBJECT_META = {
+      'Physique':       { icon: '⚡', bg: 'bg-sky-soft',        accent: 'text-skysoft',    bar: 'bg-skysoft' },
+      'Chimie':         { icon: '🧪', bg: 'bg-sage-soft',       accent: 'text-sage',       bar: 'bg-sage' },
+      'Maths':          { icon: '📐', bg: 'bg-terracotta-soft', accent: 'text-terracotta', bar: 'bg-terracotta' },
+      'Informatique':   { icon: '💻', bg: 'bg-honey-soft',      accent: 'text-[#a87528]',  bar: 'bg-honey' },
+      'Français-Philo': { icon: '📖', bg: 'bg-plum-soft',       accent: 'text-plum',       bar: 'bg-plum' },
+      'Anglais':        { icon: '🌍', bg: 'bg-sky-soft',        accent: 'text-skysoft',    bar: 'bg-skysoft' },
+      'TIPE':           { icon: '🧱', bg: 'bg-sage-soft',       accent: 'text-sage',       bar: 'bg-sage' },
+    };
+    const SUBJECTS = Object.keys(SUBJECT_META);
+    const STORAGE_KEY = 'prepacards_pc_v1';
+
+    let cards = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+    if (cards.length === 0) {
+      cards = [
+        {
+          id: crypto.randomUUID(),
+          subject: 'Physique',
+          chapter: 'Électromagnétisme',
+          front: 'Donner la relation de Maxwell-Faraday :',
+          back: '$$\\nabla \\times \\vec{E} = -\\frac{\\partial \\vec{B}}{\\partial t}$$',
+          image: null, interval: 1, ease: 2.5, reps: 0, dueAt: Date.now()
+        },
+        {
+          id: crypto.randomUUID(),
+          subject: 'Chimie',
+          chapter: 'Thermochimie',
+          front: 'Écrire la relation de Van \'t Hoff :',
+          back: '$$\\frac{d\\ln K^\\circ}{dT} = \\frac{\\Delta_r H^\\circ}{RT^2}$$',
+          image: null, interval: 1, ease: 2.5, reps: 0, dueAt: Date.now()
+        }
+      ];
+      saveStorage();
+    }
+
+    let reviewQueue = [];
+    let currentCard = null;
+    let isFlipped = false;
+    let lastFocusField = null;
+    let pastedImageData = null;
+
+    function saveStorage() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(cards));
+      renderDashboard();
+    }
+
+    function renderMath(el) {
+      if (window.renderMathInElement) {
+        renderMathInElement(el, {
+          delimiters: [
+            { left: '$$', right: '$$', display: true },
+            { left: '$', right: '$', display: false }
+          ],
+          throwOnError: false
+        });
+      }
+    }
+
+    function initSelects() {
+      ['new-subject', 'ai-subject', 'paste-subject'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.innerHTML = SUBJECTS.map(s => `<option value="${s}">${s}</option>`).join('');
+      });
+      const filter = document.getElementById('review-subject-filter');
+      filter.innerHTML = `<option value="ALL">Toutes les matières</option>` + SUBJECTS.map(s => `<option value="${s}">${s}</option>`).join('');
+      filter.onchange = startReview;
+    }
+
+    function showView(name) {
+      ['dashboard', 'review', 'create', 'ai', 'sync'].forEach(v => {
+        document.getElementById(`view-${v}`).classList.toggle('hidden', v !== name);
+      });
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        const active = btn.dataset.view === name;
+        btn.classList.toggle('text-sage', active);
+        btn.classList.toggle('text-muted', !active);
+      });
+      document.querySelectorAll('.dnav-btn').forEach(btn => {
+        const active = btn.dataset.view === name;
+        btn.classList.toggle('bg-sage', active);
+        btn.classList.toggle('text-white', active);
+        btn.classList.toggle('text-muted', !active);
+      });
+      if (name === 'review') startReview();
+      if (name === 'create') renderCardsList();
+      if (name === 'dashboard') renderDashboard();
+    }
+
+    function renderDashboard() {
+      const now = Date.now();
+      const dueCount = cards.filter(c => c.dueAt <= now).length;
+      const masteredCount = cards.filter(c => (c.reps || 0) >= 3).length;
+
+      document.getElementById('stat-total').textContent = cards.length;
+      document.getElementById('stat-due').textContent = dueCount;
+      document.getElementById('stat-mastered').textContent = masteredCount;
+      document.getElementById('due-badge').textContent = `${dueCount} à revoir`;
+
+      const grid = document.getElementById('subjects-grid');
+      grid.innerHTML = SUBJECTS.map(sub => {
+        const meta = SUBJECT_META[sub];
+        const subCards = cards.filter(c => c.subject === sub);
+        const subDue = subCards.filter(c => c.dueAt <= now).length;
+        const subMastered = subCards.filter(c => (c.reps || 0) >= 3).length;
+        const pct = subCards.length ? Math.round((subMastered / subCards.length) * 100) : 0;
+        const chapters = [...new Set(subCards.map(c => c.chapter).filter(Boolean))].slice(0, 2);
+
+        return `
+          <button onclick="openSubjectReview('${sub}')" class="cozy-card cozy-card-hover rounded-3xl p-4 text-left flex flex-col justify-between gap-3 w-full">
+            <div class="flex items-start justify-between w-full gap-2">
+              <div class="w-11 h-11 rounded-2xl ${meta.bg} flex items-center justify-center text-xl shrink-0">
+                ${meta.icon}
+              </div>
+              <span class="text-[11px] font-bold px-2.5 py-1 rounded-full ${subDue > 0 ? 'bg-terracotta-soft text-terracotta' : 'bg-sage-soft text-sage'}">
+                ${subDue > 0 ? subDue + ' à revoir' : 'À jour'}
+              </span>
+            </div>
+            <div class="w-full space-y-1">
+              <div class="font-serif font-bold text-base text-ink">${sub}</div>
+              <div class="text-xs text-muted font-semibold">${subCards.length} carte(s)${chapters.length ? ' • ' + chapters.join(', ') : ''}</div>
+            </div>
+            <div class="w-full space-y-1 pt-1">
+              <div class="flex justify-between text-[10px] font-bold text-muted">
+                <span>Progression</span><span>${pct}%</span>
+              </div>
+              <div class="h-2 w-full rounded-full bg-[#e8dec8] overflow-hidden">
+                <div class="h-full ${meta.bar} rounded-full transition-all duration-300" style="width:${pct}%"></div>
+              </div>
+            </div>
+          </button>`;
+      }).join('');
+    }
+
+    function openSubjectReview(sub) {
+      document.getElementById('review-subject-filter').value = sub;
+      showView('review');
+    }
+
+    function startReview() {
+      const sub = document.getElementById('review-subject-filter').value;
+      const now = Date.now();
+      reviewQueue = cards.filter(c => (sub === 'ALL' || c.subject === sub) && c.dueAt <= now);
+      loadNextCard();
+    }
+
+    function loadNextCard() {
+      const empty = document.getElementById('review-empty');
+      const stage = document.getElementById('review-stage');
+      document.getElementById('review-counter').textContent = `${reviewQueue.length} restante(s)`;
+
+      if (reviewQueue.length === 0) {
+        empty.classList.remove('hidden');
+        stage.classList.add('hidden');
+        return;
+      }
+      empty.classList.add('hidden');
+      stage.classList.remove('hidden');
+
+      currentCard = reviewQueue[0];
+      isFlipped = false;
+      document.getElementById('flashcard-inner').classList.remove('flipped');
+      document.getElementById('card-front-subject').textContent = `${currentCard.subject}${currentCard.chapter ? ' • ' + currentCard.chapter : ''}`;
+      document.getElementById('card-back-subject').textContent = currentCard.subject;
+
+      const frontEl = document.getElementById('card-front-content');
+      const backEl = document.getElementById('card-back-content');
+      frontEl.textContent = currentCard.front;
+      backEl.textContent = currentCard.back;
+      renderMath(frontEl);
+      renderMath(backEl);
+
+      const imgWrap = document.getElementById('card-front-img-wrap');
+      imgWrap.innerHTML = currentCard.image ? `<img src="${currentCard.image}" class="max-h-36 rounded-2xl border border-sand" />` : '';
+    }
+
+    function flipCard() {
+      isFlipped = !isFlipped;
+      document.getElementById('flashcard-inner').classList.toggle('flipped', isFlipped);
+    }
+
+    function rateCard(quality) {
+      if (!currentCard) return;
+      if (quality === 1) {
+        currentCard.reps = 0;
+        currentCard.interval = 1;
+      } else {
+        currentCard.reps = (currentCard.reps || 0) + 1;
+        if (currentCard.reps === 1) currentCard.interval = 1;
+        else if (currentCard.reps === 2) currentCard.interval = 3;
+        else currentCard.interval = Math.round(currentCard.interval * (currentCard.ease || 2.5));
+      }
+      currentCard.ease = Math.max(1.3, (currentCard.ease || 2.5) + (0.1 - (4 - quality) * 0.08));
+      currentCard.dueAt = Date.now() + currentCard.interval * 86400000;
+
+      saveStorage();
+      reviewQueue.shift();
+      loadNextCard();
+    }
+
+    function insertLatex(snippet) {
+      const target = lastFocusField || document.getElementById('new-back');
+      const start = target.selectionStart || target.value.length;
+      const end = target.selectionEnd || target.value.length;
+      target.value = target.value.slice(0, start) + snippet + target.value.slice(end);
+      target.focus();
+      updateLivePreview();
+    }
+
+    function updateLivePreview() {
+      const f = document.getElementById('preview-front');
+      const b = document.getElementById('preview-back');
+      f.textContent = document.getElementById('new-front').value || 'Aperçu du recto...';
+      b.textContent = document.getElementById('new-back').value || 'Aperçu du verso...';
+      renderMath(f);
+      renderMath(b);
+    }
+
+    document.getElementById('new-front').addEventListener('input', updateLivePreview);
+    document.getElementById('new-back').addEventListener('input', updateLivePreview);
+
+    document.addEventListener('paste', (e) => {
+      const item = [...(e.clipboardData?.items || [])].find(i => i.type.startsWith('image/'));
+      if (item && !document.getElementById('view-create').classList.contains('hidden')) {
+        const reader = new FileReader();
+        reader.onload = () => { pastedImageData = reader.result; };
+        reader.readAsDataURL(item.getAsFile());
+      }
+    });
+
+    function saveNewCard() {
+      const subject = document.getElementById('new-subject').value;
+      const chapter = document.getElementById('new-chapter').value.trim();
+      const front = document.getElementById('new-front').value.trim();
+      const back = document.getElementById('new-back').value.trim();
+      if (!front || !back) return alert('Remplis au moins le recto et le verso.');
+
+      const fileInput = document.getElementById('new-image');
+      const finish = (image) => {
+        cards.unshift({
+          id: crypto.randomUUID(),
+          subject, chapter, front, back, image,
+          interval: 1, ease: 2.5, reps: 0, dueAt: Date.now()
+        });
+        saveStorage();
+        document.getElementById('new-front').value = '';
+        document.getElementById('new-back').value = '';
+        fileInput.value = '';
+        pastedImageData = null;
+        updateLivePreview();
+        renderCardsList();
+      };
+
+      if (fileInput.files && fileInput.files[0]) {
+        const reader = new FileReader();
+        reader.onload = () => finish(reader.result);
+        reader.readAsDataURL(fileInput.files[0]);
+      } else {
+        finish(pastedImageData);
+      }
+    }
+
+    function renderCardsList() {
+      const list = document.getElementById('cards-list');
+      list.innerHTML = cards.slice(0, 30).map(c => `
+        <div class="cozy-card rounded-2xl p-3.5 flex justify-between items-start gap-2">
+          <div class="text-xs space-y-1 overflow-hidden">
+            <div class="text-sage font-bold">${c.subject}${c.chapter ? ' • ' + c.chapter : ''}</div>
+            <div class="text-ink truncate">${c.front}</div>
+          </div>
+          <button onclick="deleteCard('${c.id}')" class="text-terracotta text-xs font-bold px-2 py-1">✕</button>
+        </div>
+      `).join('');
+    }
+
+    function deleteCard(id) {
+      cards = cards.filter(c => c.id !== id);
+      saveStorage();
+      renderCardsList();
+    }
+
+    function importPastedJSON() {
+      const subject = document.getElementById('paste-subject').value;
+      const raw = document.getElementById('paste-json').value.trim();
+      const status = document.getElementById('paste-status');
+      if (!raw) return alert('Colle d\'abord le JSON.');
+      try {
+        const cleaned = raw.replace(/```json|```/g, '').trim();
+        const generated = JSON.parse(cleaned);
+        if (!Array.isArray(generated)) throw new Error('Le JSON doit être un tableau [...]');
+        generated.forEach(item => {
+          cards.unshift({
+            id: crypto.randomUUID(),
+            subject: item.subject || subject,
+            chapter: item.chapter || 'Import rapide IA',
+            front: item.front || '',
+            back: item.back || '',
+            image: null, interval: 1, ease: 2.5, reps: 0, dueAt: Date.now()
+          });
+        });
+        saveStorage();
+        document.getElementById('paste-json').value = '';
+        status.textContent = `${generated.length} flashcard(s) ajoutée(s) !`;
+      } catch (e) {
+        status.textContent = 'Erreur de format JSON : vérifie les crochets [ ... ] et les guillemets.';
+      }
+    }
+
+    async function generateWithAI() {
+      const key = document.getElementById('gemini-key').value.trim();
+      const file = document.getElementById('ai-file').files[0];
+      const subject = document.getElementById('ai-subject').value;
+      const status = document.getElementById('ai-status');
+      if (!key || !file) return alert('Renseigne ta clé API et choisis un fichier.');
+      status.textContent = 'Analyse en cours...';
+      const base64 = await new Promise((resolve) => {
+        const r = new FileReader();
+        r.onload = () => resolve(r.result.split(',')[1]);
+        r.readAsDataURL(file);
+      });
+      try {
+        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${encodeURIComponent(key)}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: [{
+              parts: [
+                { text: `Tu es un professeur de CPGE PC. Extrais l'essentiel de ce document et renvoie UNIQUEMENT un tableau JSON valide d'objets {"front":"...","back":"..."} avec formules en LaTeX ($...$ ou $$...$$).` },
+                { inline_data: { mime_type: file.type, data: base64 } }
+              ]
+            }]
+          })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error?.message || `Erreur HTTP ${res.status}`);
+        const raw = data.candidates?.[0]?.content?.parts?.[0]?.text || '[]';
+        const generated = JSON.parse(raw.replace(/```json|```/g, '').trim());
+        generated.forEach(item => {
+          cards.unshift({
+            id: crypto.randomUUID(),
+            subject, chapter: 'Généré par IA',
+            front: item.front, back: item.back, image: null,
+            interval: 1, ease: 2.5, reps: 0, dueAt: Date.now()
+          });
+        });
+        saveStorage();
+        status.textContent = `${generated.length} flashcard(s) ajoutée(s) !`;
+      } catch (e) {
+        status.textContent = `Erreur : ${e.message}. Tu peux utiliser l'import rapide sans clé juste au-dessus.`;
+      }
+    }
+
+    function exportData() {
+      const blob = new Blob([JSON.stringify(cards)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'prepacards-pc-backup.json';
+      a.click();
+    }
+
+    function importData(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const r = new FileReader();
+      r.onload = () => {
+        try {
+          const imported = JSON.parse(r.result);
+          if (Array.isArray(imported)) {
+            cards = imported;
+            saveStorage();
+            alert(`${cards.length} carte(s) importée(s).`);
+          }
+        } catch {
+          alert('Fichier JSON invalide.');
+        }
+      };
+      r.readAsText(file);
+    }
+
+    // Raccourcis clavier pour la révision
+    document.addEventListener('keydown', (e) => {
+      if (document.getElementById('view-review').classList.contains('hidden')) return;
+      if (e.code === 'Space') { e.preventDefault(); flipCard(); }
+      if (['1','2','3','4'].includes(e.key)) rateCard(Number(e.key));
+    });
+
+    initSelects();
+    showView('dashboard');
+    updateLivePreview();
+  </script>
+</body>
+</html>
